@@ -4,7 +4,13 @@
 
 <img src="apps/windows/src/renderer/assets/slopeflow-logo.png" alt="SlopeFlow LK project logo" width="250">
 
-[Open the hosted Operations console](https://pamindu.alwaysdata.net/host/#top) · [Read the pilot guide](docs/dual-hazard-pilot.md) · [Download the Android APK](https://github.com/CodeJediX/slopeflow-lk/releases/latest)
+## Project links
+
+- [Open the hosted Operations console](https://pamindu.alwaysdata.net/host/#top)
+- [Download the Android APK](https://github.com/CodeJediX/slopeflow-lk/releases/download/v2.4.0/SlopeFlow-LK-2.4-online.apk)
+- [Download the competition demo video](https://github.com/CodeJediX/slopeflow-lk/releases/download/v2.4.0/SlopeFlow-LK-Competition-Demo-With-Preloader.mp4) (2:59.57, English narration and split-screen Android footage)
+- [View the architecture diagram](docs/slopeflow-lk-architecture.png)
+- [Read the pilot guide](docs/dual-hazard-pilot.md)
 
 SlopeFlow LK connects flood and slope telemetry to an officer console and a town-based citizen inbox. The hosted project is a competition demo. It uses simulated readings and clearly labeled test warnings.
 
