@@ -8,7 +8,8 @@
 
 - [Open the hosted Operations console](https://pamindu.alwaysdata.net/host/#top)
 - [Download the Android APK](https://github.com/CodeJediX/slopeflow-lk/releases/download/v2.4.0/SlopeFlow-LK-2.4-online.apk)
-- [Download the competition demo video](https://github.com/CodeJediX/slopeflow-lk/releases/download/v2.4.0/SlopeFlow-LK-Competition-Demo-With-Preloader.mp4) (2:59.57, English narration and split-screen Android footage)
+- [Watch the competition demo on YouTube](https://youtu.be/6vNbwFZYDPE)
+- [Download the competition demo MP4](https://github.com/CodeJediX/slopeflow-lk/releases/download/v2.4.0/SlopeFlow-LK-Competition-Demo-With-Preloader.mp4) (2:59.57, English narration and split-screen Android footage)
 - [View the architecture diagram](docs/slopeflow-lk-architecture.png)
 - [Read the pilot guide](docs/dual-hazard-pilot.md)
 
