@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src data:; connect-src 'self'; frame-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+  <title>SlopeFlow LK · Operations</title>
+  <meta name="theme-color" content="#101d30">
+  <link rel="icon" href="assets/slopeflow.ico">
+  <link rel="stylesheet" href="console.css">
+  <link rel="stylesheet" href="reports.css">
+  <script src="atlas.js" defer></script>
+  <script src="console.js" defer></script>
+  <script src="reports.js" defer></script>
+  <script src="technology.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#sensor-panel">Skip to sensors</a>
+  <header class="top">
+    <a class="brand" href="#top" aria-label="SlopeFlow LK home"><img class="brand-icon" src="assets/slopeflow-logo.png" width="54" height="50" alt=""><div><strong>SlopeFlow <span>LK</span></strong><small>OPERATIONS CONSOLE</small></div></a>
+    <div class="top-actions"><a id="reports-link" class="workspace-link" href="#reports">Reports <span aria-hidden="true">↗</span></a><span id="mode" class="mode" hidden></span><span id="connection" class="connection">Disconnected</span><button id="settings" type="button">Connection</button><button id="officer-signout" type="button" hidden>Sign out</button></div>
+  </header>
+  <main id="top">
+    <div class="heading"><div><p class="eyebrow">SRI LANKA · FLOOD &amp; LANDSLIDE MONITORING</p><h1>Hazard operations</h1></div><div class="freshness"><span>Last sync</span><time id="timestamp">—</time></div></div>
+    <p id="notice" role="status" hidden></p>
+    <div class="summary" aria-label="Fleet summary">
+      <div><span>Deployed nodes</span><strong id="count-all">—</strong></div>
+      <div class="normal"><span><i class="dot"></i> SIM online</span><strong id="count-online">—</strong></div>
+      <a class="moderate" id="review-summary" href="#broadcast-panel"><span><i class="dot"></i> Awaiting review <span id="review-arrow" aria-hidden="true">↗</span></span><strong id="count-moderate">—</strong></a>
+      <div class="critical"><span><i class="dot"></i> Critical nodes</span><strong id="count-critical">—</strong></div>
+    </div>
+    <section id="agent-flow" class="agent-flow" aria-labelledby="agent-flow-heading" hidden>
+      <header><h2 id="agent-flow-heading">Agent workflow</h2><p id="agent-flow-status" role="status">Select a warning to begin.</p></header>
+      <ol>
+        <li id="flow-evidence"><i aria-hidden="true"></i><div><strong>Warning evidence</strong><small>Waiting for a warning</small></div></li>
+        <li id="flow-draft"><i aria-hidden="true"></i><div><strong>Advisory draft</strong><small>Waiting for evidence</small></div></li>
+        <li id="flow-translate"><i aria-hidden="true"></i><div><strong>Translation</strong><small>English, Sinhala and Tamil</small></div></li>
+        <li id="flow-review"><i aria-hidden="true"></i><div><strong>Officer review</strong><small>Review all three messages</small></div></li>
+        <li id="flow-delivery"><i aria-hidden="true"></i><div><strong>Town delivery</strong><small>Waiting for approval</small></div></li>
+      </ol>
+    </section>
+    <div class="monitor">
+      <section class="pane" id="sensor-panel" aria-labelledby="sensor-heading">
+        <div class="pane-head map-header">
+          <div><h2 id="sensor-heading">Sensor map</h2><p id="map-provider" role="status">Schematic · Sri Lanka</p></div>
+          <div class="map-options">
+            <div class="filters"><label><input type="checkbox" id="filter-flood" checked> Flood</label><label><input type="checkbox" id="filter-landslide" checked> Landslide</label></div>
+            <select id="map-mode" aria-label="Map view" hidden>
+              <option value="terrain">3D terrain</option>
+              <option value="schematic">Schematic</option>
+              <option value="google" hidden>Google Maps</option>
+            </select>
+          </div>
+        </div>
+        <div class="map" id="map">
+          <canvas id="atlas" aria-label="Sri Lanka coverage overview"></canvas>
+          <div id="markers"></div>
+          <iframe id="map-frame" title="Sri Lanka sensor map" hidden></iframe>
+          <div class="map-views">
+            <button type="button" id="map-zoom">Pilot area</button>
+            <button type="button" id="map-tilt" aria-label="3D pitch" aria-pressed="true" hidden>3D pitch</button>
+          </div>
+        </div>
+        <ul class="map-legend" aria-label="Sensor statuses">
+          <li class="normal"><i class="dot"></i> Normal</li><li class="moderate"><i class="dot"></i> Review</li>
+          <li class="critical"><i class="dot"></i> Critical</li><li class="dry"><i class="dot"></i> Dry</li><li class="offline"><i class="dot"></i> SIM offline</li>
+        </ul>
+        <div id="fleet" class="fleet" aria-label="Select a sensor"></div>
+      </section>
+      <section class="pane inspector">
+        <div class="pane-head"><div><h2>Telemetry inspector</h2><p id="device-id">Select a sensor</p></div><span id="node-state" class="pill" hidden></span></div>
+        <div id="device-details" class="panel-body">
+          <h3 id="device-name">No sensor selected</h3><p id="device-location" class="muted"></p>
+          <div id="readings" class="readings"></div>
+          <p id="reading-source" class="reading-source" hidden></p>
+          <h4>Recent readings</h4><ol id="logs" class="logs"></ol>
+          <div id="camera" hidden><h4>Flood gauge</h4><img id="snapshot" alt="Flood gauge snapshot" hidden><button type="button" id="gauge">Analyze demo gauge</button><p id="gauge-result" class="muted" role="status"></p></div>
+          <div id="briefing-panel" hidden><button type="button" id="briefing">Get spoken drill briefing</button><audio id="briefing-audio" controls hidden></audio><p id="briefing-status" class="muted" role="status"></p></div>
+        </div>
+      </section>
+    </div>
+    <div class="operations">
+      <section class="pane" id="broadcast-panel" aria-labelledby="broadcast-heading">
+        <div class="pane-head"><div><h2 id="broadcast-heading">Town broadcast</h2><p>Send one advisory in English, Sinhala and Tamil</p></div></div>
+        <div class="panel-body broadcast-editor">
+          <div class="broadcast-routing">
+            <div><label for="warning">Active warning</label><select id="warning"><option value="">No warnings awaiting review</option></select></div>
+            <p id="target" class="target">Select an active warning to see its recipients.</p>
+          </div>
+          <div><label for="message-title">Alert title</label><input id="message-title" maxlength="100" disabled></div>
+          <div class="language-editor">
+            <div><label for="message">English</label><textarea id="message" lang="en" rows="3" maxlength="600" disabled></textarea></div>
+            <div><label for="message-sinhala">සිංහල <span lang="en">Sinhala</span></label><textarea id="message-sinhala" lang="si" rows="3" maxlength="600" disabled></textarea></div>
+            <div><label for="message-tamil">தமிழ் <span lang="en">Tamil</span></label><textarea id="message-tamil" lang="ta" rows="3" maxlength="600" disabled></textarea></div>
+          </div>
+          <div id="broadcast-tools" class="broadcast-tools" aria-busy="false">
+            <button type="button" id="draft" disabled>Draft &amp; translate</button>
+            <p id="draft-source" class="muted" role="status">Review each language before sending.</p>
+          </div>
+          <details id="broadcast-preview" class="broadcast-preview" hidden>
+            <summary>Preview the combined message</summary><div id="broadcast-copy"></div>
+          </details>
+          <div class="actions"><button type="button" id="broadcast" class="primary" disabled>Send 3-language alert</button><p id="broadcast-readiness" class="muted" role="status"></p></div>
+        </div>
+      </section>
+      <section class="pane" id="simulation" hidden>
+        <div class="pane-head"><div><h2>Simulation</h2><p id="simulation-node">Select a pilot sensor</p></div><span class="pill">DRILL</span></div>
+        <div class="panel-body">
+          <p class="muted">Apply a sample to the selected sensor.</p>
+          <div class="cases" id="cases"></div>
+          <div class="actions"><button type="button" id="connectivity" disabled>Simulate SIM offline</button></div>
+          <p id="simulation-result" class="muted" role="status"></p>
+        </div>
+      </section>
+      <section class="pane manual-warning" id="manual-warning" aria-labelledby="manual-heading" hidden>
+        <div class="pane-head"><div><h2 id="manual-heading">Custom &amp; evacuation warnings</h2><p id="manual-mode"></p></div><span class="pill" id="manual-badge">OFFICER</span></div>
+        <div class="panel-body broadcast-editor">
+          <div class="broadcast-routing">
+            <div><label for="manual-town">Target town</label><select id="manual-town"></select></div>
+            <div><label for="manual-kind">Warning type</label><select id="manual-kind"><option value="custom">Custom warning</option><option value="evacuation">Evacuation warning</option></select></div>
+          </div>
+          <div><label for="manual-title">Alert title</label><input id="manual-title" maxlength="100"></div>
+          <div class="language-editor">
+            <div><label for="manual-english">English instructions</label><textarea id="manual-english" lang="en" rows="3" maxlength="600"></textarea></div>
+            <div><label for="manual-sinhala">සිංහල <span lang="en">Sinhala instructions</span></label><textarea id="manual-sinhala" lang="si" rows="3" maxlength="600"></textarea></div>
+            <div><label for="manual-tamil">தமிழ் <span lang="en">Tamil instructions</span></label><textarea id="manual-tamil" lang="ta" rows="3" maxlength="600"></textarea></div>
+          </div>
+          <div id="manual-authority" hidden><label for="manual-reference">Official order reference</label><input id="manual-reference" maxlength="120"></div>
+          <label class="manual-review" for="manual-review"><input type="checkbox" id="manual-review"> I reviewed the target town and all three messages.</label>
+          <div class="actions"><button type="button" id="manual-send" class="primary" disabled>Send warning</button><p id="manual-result" class="muted" role="status"></p></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <main id="reports" class="reports" hidden aria-labelledby="reports-heading">
+    <a href="#top" class="return-link">← Operations console</a>
+    <header class="report-hero">
+      <div><p class="eyebrow">SRI LANKA · OFFICER WORKSPACE</p><h1 id="reports-heading" tabindex="-1">Hazard reports</h1><p>Review the evidence behind the pilot’s flood and landslide readings.</p></div>
+      <button id="technology-jump" class="workspace-link" type="button">Technology status <span aria-hidden="true">↓</span></button>
+    </header>
+    <div class="report-layout">
+      <form id="report-form" class="report-builder pane">
+        <h2>Generate a report</h2>
+        <fieldset class="report-scopes" aria-label="Report type">
+          <label><input type="radio" name="scope" value="full" checked><span><strong>Full report</strong><small>All sensors, alerts and gaps</small></span></label>
+          <label><input type="radio" name="scope" value="flood"><span><strong>Flood analysis</strong><small>Water levels and threshold peaks</small></span></label>
+          <label><input type="radio" name="scope" value="landslide"><span><strong>Landslide analysis</strong><small>Tilt and soil moisture by location</small></span></label>
+          <label><input type="radio" name="scope" value="quality"><span><strong>Data quality</strong><small>Missing readings and connectivity</small></span></label>
+        </fieldset>
+        <label for="report-days">Reporting period</label>
+        <select id="report-days"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option></select>
+        <button type="submit" class="primary" id="report-run">Generate report</button>
+        <p id="report-message" role="status" class="muted"></p>
+      </form>
+      <section class="report-activity pane" aria-labelledby="activity-heading">
+        <div class="activity-heading"><div><p class="eyebrow">PROCESS TRACE</p><h2 id="activity-heading">Analysis workflow</h2></div><span id="report-phase" class="pill">READY</span></div>
+        <p class="muted">Rule-based checks on the stored sensor data.</p>
+        <ol id="report-trace" class="report-trace" aria-live="polite">
+          <li><span aria-hidden="true"></span><div><strong>Collect records</strong><small>Sensor readings, reviews and alert counts</small></div><time></time></li>
+          <li><span aria-hidden="true"></span><div><strong>Check evidence</strong><small>Coverage gaps and recorded peaks</small></div><time></time></li>
+          <li><span aria-hidden="true"></span><div><strong>Build the report</strong><small>Findings, chart and evidence table</small></div><time></time></li>
+        </ol>
+      </section>
+    </div>
+    <article id="report-output" class="report-paper" hidden tabindex="-1" aria-labelledby="report-title">
+      <header class="paper-head"><div><p class="eyebrow">SLOPEFLOW LK · SENSOR EVIDENCE</p><h2 id="report-title"></h2><p id="report-period"></p></div><div class="paper-identity"><span id="report-source" class="paper-label"></span><img src="assets/slopeflow-logo.png" width="76" height="76" alt=""></div></header>
+      <div class="report-toolbar" aria-label="Report exports">
+        <button id="report-print" type="button">Print / save PDF</button>
+        <button id="report-csv" type="button">Download CSV for Google Sheets</button>
+      </div>
+      <dl class="report-stats" id="report-stats"></dl>
+      <div class="report-reading">
+        <section><h3>Findings</h3><ul id="report-findings"></ul></section>
+        <section class="report-visual"><h3>Readings by sensor</h3><div id="report-bars" class="report-bars"></div><iframe id="report-chart" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Google Charts reading counts" hidden></iframe><p id="report-chart-source" class="muted" hidden>Google Charts</p></section>
+      </div>
+      <section><h3>Sensor evidence</h3><div class="report-table" tabindex="0" role="region" aria-label="Scrollable sensor evidence"><table><thead id="report-table-head"></thead><tbody id="report-table-body"></tbody></table></div></section>
+      <p class="report-note" id="report-note"></p>
+    </article>
+    <section class="technology pane" id="technology" aria-labelledby="technology-heading" tabindex="-1">
+      <div class="technology-head">
+        <div><h2 id="technology-heading">Technology status</h2><p id="technology-sync" class="muted" role="status">Sign in as an officer to check services.</p></div>
+        <button type="button" id="technology-refresh" disabled>Refresh checks</button>
+      </div>
+      <div class="technology-groups" id="technology-groups"></div>
+      <p class="technology-note muted">Working means a check passed. Configured means settings are present and the service still needs a functional check.</p>
+      <iframe id="technology-chart" sandbox="allow-scripts" referrerpolicy="no-referrer" tabindex="-1" aria-hidden="true" title="Google Charts test"></iframe>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <span>SlopeFlow LK · Flood and landslide early warning</span>
+    <a href="https://ai.google.dev/" target="_blank" rel="noopener noreferrer">Built with Google AI tools</a>
+  </footer>
+  <dialog id="connection-dialog">
+    <div class="dialog-brand"><img src="assets/slopeflow-logo.png" width="130" height="130" alt="SlopeFlow LK"><h2>Officer sign-in</h2></div>
+    <p id="connect-error" class="error" role="status"></p>
+    <div id="google-sign-in" class="google-sign-in" hidden>
+      <p id="google-sign-in-hint" class="muted">Use your Google account to sign in.</p>
+      <div class="actions"><button id="google-cancel" type="button">Cancel</button><button class="primary" id="google-sign-in-button" type="button">Sign in with Google</button></div>
+    </div>
+    <form id="connect-form">
+      <p class="muted">Connect to the shared backend to monitor sensors and review town warnings.</p>
+      <label for="backend">Backend origin</label><input id="backend" required inputmode="url" placeholder="https://pamindu.alwaysdata.net">
+      <label for="key">Officer key</label><input id="key" type="password" required autocomplete="off">
+      <div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary" id="connect-button">Connect</button></div>
+    </form>
+  </dialog>
+  <dialog id="preloader" class="preloader" aria-labelledby="loading-title" hidden>
+    <img src="assets/slopeflow-logo.png" width="156" height="156" alt="" fetchpriority="high">
+    <strong id="loading-title">SlopeFlow LK</strong>
+    <p role="status">Opening the operations console…</p>
+    <div class="loading-track" aria-hidden="true"></div>
+  </dialog>
+</body>
+</html>

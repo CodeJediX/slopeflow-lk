@@ -1,0 +1,61 @@
+apply plugin: 'com.android.application'
+
+def firebaseBuild = project.findProperty('enableFirebase') == 'true'
+def backendOrigin = (project.findProperty('backendOrigin') ?: '') as String
+if (backendOrigin) {
+    def endpoint = new URI(backendOrigin)
+    if (endpoint.scheme != 'https' || !endpoint.host || endpoint.userInfo || endpoint.query ||
+            endpoint.fragment || (endpoint.path && endpoint.path != '/')) {
+        throw new GradleException('backendOrigin must be an HTTPS origin')
+    }
+    backendOrigin = backendOrigin.replaceFirst('/$', '')
+}
+def hostedBuild = !backendOrigin.isEmpty()
+if (firebaseBuild) apply plugin: 'com.google.gms.google-services'
+
+android {
+    namespace 'lk.floodsentinel.citizen'
+    compileSdk 35
+    buildToolsVersion '35.0.1'
+
+    defaultConfig {
+        applicationId 'lk.floodsentinel.citizen'
+        minSdk 26
+        targetSdk 35
+        versionCode 6
+        versionName '2.4'
+        manifestPlaceholders.firebaseEnabled = firebaseBuild
+        buildConfigField 'boolean', 'FIREBASE_ENABLED', firebaseBuild.toString()
+        buildConfigField 'boolean', 'HOSTED_BUILD', hostedBuild.toString()
+        buildConfigField 'String', 'DEFAULT_BACKEND', groovy.json.JsonOutput.toJson(backendOrigin)
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        release {
+            if (System.getenv('FLOODSENTINEL_ANDROID_KEYSTORE')) {
+                storeFile file(System.getenv('FLOODSENTINEL_ANDROID_KEYSTORE'))
+                storePassword System.getenv('FLOODSENTINEL_ANDROID_STORE_PASSWORD')
+                keyAlias System.getenv('FLOODSENTINEL_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('FLOODSENTINEL_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            manifestPlaceholders.cleartextAllowed = !hostedBuild
+        }
+        release {
+            manifestPlaceholders.cleartextAllowed = false
+            if (System.getenv('FLOODSENTINEL_ANDROID_KEYSTORE')) signingConfig signingConfigs.release
+        }
+    }
+    if (firebaseBuild) sourceSets.main.java.srcDir('src/firebase/java')
+}
+
+dependencies {
+    if (firebaseBuild) implementation 'com.google.firebase:firebase-messaging:25.0.1'
+}

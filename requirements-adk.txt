@@ -1,0 +1,2 @@
+-r requirements-google.txt
+-r requirements-adk-runtime.txt

@@ -1,0 +1,38 @@
+SLOPEFLOW LK
+Flood and landslide early warning for Sri Lanka
+
+What is it?
+SlopeFlow LK is a prototype that helps an officer monitor flood and landslide
+sensors and send warnings to a selected town. The hosted pilot uses simulated
+sensor readings and test alerts.
+
+Where does the pilot cover?
+- Flood: Miriswatta and Yakkala, Gampaha District (four pilot sensors).
+- Landslide: Peradeniya (Kandy) and Aranayake (Kegalle), one sensor each.
+
+What does it measure?
+- Flood sensors report water level, threshold percentage, and the status of a
+  secondary sensor. The demo also shows a simulated flood gauge image.
+- Landslide sensors report tilt change, soil moisture, and acceleration across
+  three axes.
+
+How does it work?
+1. The server collects readings and keeps a history for each sensor.
+2. The officer console shows the locations on a 3D map of Sri Lanka.
+3. Moderate cases go to an officer for review. Critical drill cases create an
+   automatic test alert for the affected town.
+4. Residents select a covered town in the Android app to see its test alerts.
+
+What is in the Reports workspace?
+- Full report: an overview of sensor readings, reviews, and alerts.
+- Flood analysis: water level, threshold percentage, and secondary triggers.
+- Landslide analysis: tilt change and soil moisture by site.
+- Data quality: missing readings, offline sensors, and last reading times.
+
+The reporting workflow collects records, checks data coverage, and prepares
+review notes. Results can be printed or saved as a PDF. Evidence can be exported
+as CSV for Google Sheets. Google Charts displays the reading counts when available.
+
+Project links
+Officer console: https://pamindu.alwaysdata.net/host/
+Public pilot coverage: https://pamindu.alwaysdata.net/api/coverage

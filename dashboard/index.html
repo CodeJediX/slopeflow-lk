@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SlopeFlow LK · Kelani flood prototype</title>
+  <link rel="icon" type="image/png" href="/brand/slopeflow-logo.png">
+  
+  <!-- Modern Inter Font & Leaflet Maps -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --bg-base: #0c1524;
+      --bg-surface: #142237;
+      --bg-card: rgba(30, 41, 59, 0.7);
+      --bg-card-hover: rgba(51, 65, 85, 0.8);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(56, 189, 248, 0.4);
+      --text-main: #eef6ff;
+      --text-muted: #aec0d6;
+      --text-dim: #91a6be;
+      --primary: #91d5ff;
+      --primary-glow: rgba(56, 189, 248, 0.25);
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.2);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.25);
+      --red: #ef4444;
+      --red-glow: rgba(239, 68, 68, 0.3);
+      --purple: #8b5cf6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(139, 92, 246, 0.05) 0%, transparent 40%);
+    }
+
+    /* Top Navigation Header */
+    header {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      padding: 0.85rem 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #f1f7fc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px var(--primary-glow);
+    }
+
+    .brand-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(to right, #ffffff, #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-tag {
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #38bdf8;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+      margin-left: 0.5rem;
+    }
+
+    .status-badges {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .pill-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      border: 1px solid transparent;
+    }
+
+    .pill-badge::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .pill-sim {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: rgba(99, 102, 241, 0.3);
+      color: #a5b4fc;
+    }
+    .pill-sim::before { background: #818cf8; box-shadow: 0 0 8px #818cf8; }
+
+    .pill-live {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+    }
+    .pill-live::before { background: #10b981; box-shadow: 0 0 8px #10b981; }
+
+    .pill-fault {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      animation: pulse 1.5s infinite;
+    }
+    .pill-fault::before { background: #ef4444; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Simulation Control Deck */
+    .sim-dock {
+      background: linear-gradient(90deg, rgba(30, 27, 75, 0.8), rgba(15, 23, 42, 0.9));
+      border-bottom: 1px solid rgba(99, 102, 241, 0.25);
+      padding: 0.75rem 1.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .sim-dock-info {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.85rem;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      border: 1px solid var(--border-color);
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text-main);
+    }
+
+    .action-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-focus);
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+    }
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.3);
+      border-color: #ef4444;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: transparent;
+      color: white;
+      box-shadow: 0 0 10px rgba(14, 165, 233, 0.3);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 15px rgba(14, 165, 233, 0.5);
+    }
+
+    /* Main Grid Layout */
+    .main-container {
+      max-width: 1560px;
+      margin: 1.25rem auto;
+      padding: 0 1.25rem;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Grand Risk Banner */
+    .hero-banner {
+      border-radius: 16px;
+      padding: 1.75rem 2rem;
+      display: grid;
+      grid-template-columns: 1.8fr 1.2fr;
+      align-items: center;
+      gap: 1.5rem;
+      background: linear-gradient(135deg, rgba(6, 78, 59, 0.8), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      box-shadow: 0 10px 30px var(--green-glow);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s ease;
+    }
+
+    .hero-banner.AMBER {
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.85), rgba(15, 23, 42, 0.95));
+      border-color: rgba(245, 158, 11, 0.4);
+      box-shadow: 0 10px 30px var(--amber-glow);
+    }
+
+    .hero-banner.RED {
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.9), rgba(15, 23, 42, 0.95));
+      border-color: rgba(239, 68, 68, 0.5);
+      box-shadow: 0 10px 35px var(--red-glow);
+    }
+
+    .hero-banner::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -10%;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero-title-group h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(255, 255, 255, 0.7);
+      margin-bottom: 0.4rem;
+    }
+
+    .hero-title-group h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .hero-metrics {
+      display: flex;
+      gap: 1.5rem;
+      justify-content: flex-end;
+    }
+
+    .hero-stat-card {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 1rem 1.4rem;
+      border-radius: 12px;
+      text-align: right;
+      min-width: 140px;
+    }
+
+    .hero-stat-val {
+      font-size: 2.2rem;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: #fff;
+    }
+
+    .hero-stat-lbl {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 0.2rem;
+    }
+
+    /* Grid Layout for Core Cards */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      position: relative;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 0.75rem;
+    }
+
+    .card-header h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-col-8 { grid-column: span 8; }
+    .card-col-4 { grid-column: span 4; }
+    .card-col-6 { grid-column: span 6; }
+    .card-col-12 { grid-column: span 12; }
+
+    @media (max-width: 1100px) {
+      .card-col-8, .card-col-4, .card-col-6 { grid-column: span 12; }
+      .hero-banner { grid-template-columns: 1fr; }
+      .hero-metrics { justify-content: flex-start; }
+    }
+
+    /* Metric Pills inside Cards */
+    .telemetry-deck {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+    }
+
+    .telemetry-item {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-color);
+      padding: 0.85rem;
+      border-radius: 10px;
+    }
+
+    .telemetry-lbl { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; }
+    .telemetry-val { font-size: 1.15rem; font-weight: 700; margin-top: 0.2rem; font-family: 'JetBrains Mono', monospace; }
+
+    /* Trilingual Alert Switcher */
+    .lang-switcher {
+      display: flex;
+      gap: 0.4rem;
+      background: rgba(15, 23, 42, 0.6);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+    }
+
+    .lang-btn {
+      font-family: inherit;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn.active {
+      background: #0284c7;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
+    }
+
+    .alert-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 10px;
+      padding: 1.25rem;
+      font-size: 1rem;
+      line-height: 1.6;
+      min-height: 85px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Google Ecosystem Tabs & Panels */
+    .ecosystem-tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.75rem;
+      overflow-x: auto;
+    }
+
+    .eco-tab-btn {
+      font-family: inherit;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .eco-tab-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    .eco-tab-btn.active {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.25), rgba(14, 165, 233, 0.15));
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    .eco-panel {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+    .eco-panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #map { height: 350px; border-radius: 10px; width: 100%; border: 1px solid var(--border-color); }
+
+    /* Voice Bar */
+    .voice-interactive-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+    }
+
+    .voice-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: white;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .voice-input::placeholder { color: var(--text-dim); }
+
+    /* Action Checklist */
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+    .action-column {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+    .action-column h4 {
+      font-size: 0.85rem;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 0.4rem;
+    }
+    .action-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+    .action-list li {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.4rem;
+      line-height: 1.4;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="brand-group">
+      <img class="brand-icon" src="/brand/slopeflow-logo.png" width="40" height="40" alt="">
+      <div>
+        <div style="display: flex; align-items: center;">
+          <span class="brand-title">SlopeFlow LK</span>
+          <a class="brand-tag" href="https://ai.google.dev/" target="_blank" rel="noopener noreferrer">Built with Google AI tools</a>
+        </div>
+        <div style="font-size: 0.75rem; color: var(--text-muted);">Kelani River Basin • Node 01 (Wellampitiya / Kolonnawa)</div>
+      </div>
+    </div>
+    <div class="status-badges">
+      <span id="badge-mode" class="pill-badge pill-sim">SIMULATED TELEMETRY</span>
+      <span id="badge-net" class="pill-badge pill-live">BACKEND ONLINE</span>
+      <span id="badge-fault" class="pill-badge pill-fault" style="display: none;">SENSOR FAULT LOCK</span>
+    </div>
+  </header>
+
+  <!-- Interactive Simulation Dock -->
+  <div class="sim-dock">
+    <div class="sim-dock-info">
+      <svg width="18" height="18" fill="none" stroke="#a5b4fc" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span><strong>Interactive Testing Dock:</strong> Verify multi-agent escalation and safety rules without hardware</span>
+    </div>
+    <div class="btn-group">
+      <button class="action-btn" onclick="startSim('steady_rise', 1.5)">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/></svg>
+        Steady Rise (Amber &rarr; Red)
+      </button>
+      <button class="action-btn" onclick="startSim('hand_over_sensor', 1.0)">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+        Obstruction Jump Fault
+      </button>
+      <button class="action-btn" onclick="startSim('debris', 1.5)">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12h20M7 16h10M10 20h4"/></svg>
+        Clogged Drain Surge
+      </button>
+      <button class="action-btn btn-danger" onclick="stopSim()">Stop Simulation</button>
+      <button class="action-btn btn-primary" onclick="calibrate()">Calibrate Baseline</button>
+    </div>
+  </div>
+
+  <main class="main-container">
+    
+    <!-- Grand Risk Hero Banner -->
+    <div id="hero-banner" class="hero-banner GREEN">
+      <div class="hero-title-group">
+        <h2>Community Early Warning Status</h2>
+        <div id="hero-alert-level" style="font-size: 2.8rem; font-weight: 800; letter-spacing: -0.02em;">GREEN - NORMAL</div>
+        <p id="hero-alert-desc" style="font-size: 1rem; color: #cbd5e1; margin-top: 0.5rem; max-width: 650px;">
+          Canal water level is safely within embankment capacity. Standard drainage precautions in effect.
+        </p>
+      </div>
+      <div class="hero-metrics">
+        <div class="hero-stat-card">
+          <div id="hero-level" class="hero-stat-val">25.0 <span style="font-size: 1.2rem; font-weight: 500;">cm</span></div>
+          <div class="hero-stat-lbl">Canal Water Height</div>
+        </div>
+        <div class="hero-stat-card">
+          <div id="hero-tto" class="hero-stat-val">Safe</div>
+          <div class="hero-stat-lbl">Time to Overflow</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Core Grid -->
+    <div class="dashboard-grid">
+      
+      <!-- Telemetry Chart -->
+      <div class="card card-col-8">
+        <div class="card-header">
+          <h3>
+            <svg width="18" height="18" fill="none" stroke="#38bdf8" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16l4-4 4 4 6-6"/></svg>
+            Live Water Level Telemetry & Rate of Rise
+          </h3>
+          <span style="font-size: 0.75rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">Sample Rate: 10s</span>
+        </div>
+        <div class="telemetry-deck">
+          <div class="telemetry-item">
+            <div class="telemetry-lbl">Rate of Rise</div>
+            <div id="metric-rate" class="telemetry-val" style="color: #38bdf8;">0.0 cm/min</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-lbl">Sensor Source</div>
+            <div id="metric-source" class="telemetry-val" style="color: #6ee7b7;">Ultrasonic</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-lbl">Actuator Node</div>
+            <div id="metric-actuator" class="telemetry-val">OFF / OFF</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-lbl">Safety Floor</div>
+            <div id="metric-floor" class="telemetry-val" style="color: #10b981;">GREEN</div>
+          </div>
+        </div>
+        <div style="height: 220px; position: relative;">
+          <canvas id="levelChart"></canvas>
+        </div>
+      </div>
+
+      <!-- ESP32-CAM Staff Gauge View -->
+      <div class="card card-col-4">
+        <div class="card-header">
+          <h3>
+            <svg width="18" height="18" fill="none" stroke="#a78bfa" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Optical Staff Gauge (Gemini Vision)
+          </h3>
+          <span class="pill-badge pill-live" style="font-size: 0.68rem; padding: 0.2rem 0.5rem;">OV2640 Active</span>
+        </div>
+        <div style="width: 100%; height: 180px; background: #000; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+          <img id="camera-feed" src="/api/frame/latest" alt="Camera Feed" style="width: 100%; height: 100%; object-fit: contain;">
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
+          <span>Confidence: <strong id="vision-conf" style="color: #fff;">0.92</strong></span>
+          <span>Debris: <strong id="vision-debris" style="color: #6ee7b7;">None</strong></span>
+          <span>Privacy: <strong style="color: #38bdf8;">Enforced</strong></span>
+        </div>
+        <p style="font-size: 0.72rem; color: var(--text-dim); line-height: 1.3;">
+          * Privacy by Design: Frames detecting human presence are permanently purged from memory immediately.
+        </p>
+      </div>
+
+      <!-- Trilingual Emergency Alert & Voice Broadcast -->
+      <div class="card card-col-12">
+        <div class="card-header">
+          <h3>
+            <svg width="18" height="18" fill="none" stroke="#38bdf8" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            Culturally Grounded Trilingual Public Warning (Gemini Flash & TTS)
+          </h3>
+          <div class="lang-switcher">
+            <button class="lang-btn active" onclick="switchLang('en')">English</button>
+            <button class="lang-btn" onclick="switchLang('si')">සිංහල (Sinhala)</button>
+            <button class="lang-btn" onclick="switchLang('ta')">தமிழ் (Tamil)</button>
+          </div>
+        </div>
+        <div id="alert-content-box" class="alert-box">
+          Water levels are normal. Continue standard precautions and follow official Disaster Management Centre (DMC) updates.
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+          <button class="action-btn btn-primary" onclick="speakCurrentAlert()">
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            Play Emergency Audio Broadcast (Gemini TTS)
+          </button>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">
+            Mandatory Protocol: <em>"Follow official DMC and local authority instructions."</em>
+          </span>
+        </div>
+      </div>
+
+      <!-- 5 Google Ecosystem Advanced Disaster Intelligence Features -->
+      <div class="card card-col-12">
+        <div class="card-header">
+          <h3>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            Google Ecosystem Disaster Intelligence & Resilience Suite
+          </h3>
+          <span style="font-size: 0.75rem; color: #a5b4fc;">Powered by Google Maps, Search Grounding & Gemini 2.5</span>
+        </div>
+
+        <div class="ecosystem-tabs">
+          <button class="eco-tab-btn active" onclick="switchEcoTab('tab-route')">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            1. Safe Evacuation Navigation (Maps)
+          </button>
+          <button class="eco-tab-btn" onclick="switchEcoTab('tab-radar')">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+            2. Upstream Catchment Radar (Search)
+          </button>
+          <button class="eco-tab-btn" onclick="switchEcoTab('tab-plan')">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            3. Adaptive Community Action Plan
+          </button>
+          <button class="eco-tab-btn" onclick="switchEcoTab('tab-debris')">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            4. Debris Clogging Vision Index
+          </button>
+          <button class="eco-tab-btn" onclick="switchEcoTab('tab-sitrep')">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+            5. Automated DMC SITREP Brief
+          </button>
+        </div>
+
+        <!-- Panel 1: Safe Evacuation Routing -->
+        <div id="tab-route" class="eco-panel active">
+          <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 1rem;">
+            <div>
+              <h4 style="font-size: 0.95rem; color: #38bdf8; margin-bottom: 0.5rem;" id="route-dest-name">Wellampitiya Community Centre & Relief Camp</h4>
+              <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                <span class="pill-badge pill-live" id="route-dist">0.85 km</span>
+                <span class="pill-badge pill-sim" id="route-time">11 min walk</span>
+                <span class="pill-badge pill-live" id="route-elev">+4.5m High Ground</span>
+              </div>
+              <p style="font-size: 0.8rem; color: #cbd5e1; margin-bottom: 0.75rem;" id="route-hazard">
+                Path intentionally avoids low-lying canal banks and culverts on Avissawella Old Road.
+              </p>
+              <ol id="route-steps" style="padding-left: 1.2rem; font-size: 0.8rem; line-height: 1.6; color: var(--text-muted);">
+                <li>Head North-East away from canal bank toward Main High Ground Road (200m)</li>
+                <li>Turn right onto elevated Temple ridge footpath (350m)</li>
+                <li>Proceed straight to Wellampitiya Community Centre gates (300m)</li>
+              </ol>
+            </div>
+            <div id="map"></div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Upstream Radar Forecaster -->
+        <div id="tab-radar" class="eco-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <div>
+              <strong style="color: #38bdf8;" id="radar-catchment">Kelani River Basin Upper Catchment</strong>
+              <div style="font-size: 0.8rem; color: var(--text-muted);" id="radar-summary">Intense convective rain cells detected in upper catchment.</div>
+            </div>
+            <span class="pill-badge pill-sim" id="radar-risk" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);">
+              Composite Risk: ELEVATED
+            </span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem;" id="radar-stations">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Panel 3: Action Plan -->
+        <div id="tab-plan" class="eco-panel">
+          <div class="action-grid" id="action-plan-grid">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Panel 4: Debris Clogging Vision -->
+        <div id="tab-debris" class="eco-panel">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center;">
+            <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border-color); border-radius: 10px; padding: 1.25rem;">
+              <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Channel Clogging Severity Index</div>
+              <div id="debris-index" style="font-size: 2.5rem; font-weight: 800; color: #f59e0b; font-family: 'JetBrains Mono', monospace;">35%</div>
+              <div style="font-size: 0.85rem; color: #cbd5e1; margin-top: 0.25rem;" id="debris-level">Severity Level: MODERATE</div>
+              <div style="margin-top: 0.75rem; font-size: 0.82rem; color: var(--text-muted);" id="debris-types">
+                Detected: Floating plastic bottles, palm fronds near culvert intake.
+              </div>
+            </div>
+            <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border-color); border-radius: 10px; padding: 1.25rem;">
+              <h4 style="font-size: 0.85rem; color: #38bdf8; text-transform: uppercase; margin-bottom: 0.5rem;">Recommended Municipal Intervention</h4>
+              <p id="debris-action" style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.5;">
+                Deploy municipal cleaning crew with rakes to intake gate within 2 hours.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 5: DMC SITREP Brief -->
+        <div id="tab-sitrep" class="eco-panel">
+          <div style="background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); border-radius: 10px; padding: 1.25rem; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: #e2e8f0; line-height: 1.6;">
+            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 0.5rem; margin-bottom: 0.75rem;">
+              <span id="sitrep-id" style="color: #38bdf8; font-weight: 700;">DMC-SITREP-NODE01-20261206</span>
+              <span id="sitrep-cond" style="color: #6ee7b7; font-weight: 700;">CONDITION: GREEN</span>
+            </div>
+            <div id="sitrep-juris" style="color: #94a3b8; margin-bottom: 0.5rem;">Jurisdiction: Colombo / Kolonnawa</div>
+            <p id="sitrep-summary" style="margin-bottom: 0.75rem; color: #cbd5e1;"></p>
+            <div style="color: #f59e0b; font-weight: 700; margin-bottom: 0.25rem;">OPERATIONAL RECOMMENDATIONS:</div>
+            <ul id="sitrep-recs" style="padding-left: 1.2rem; color: #cbd5e1;"></ul>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Push-to-Talk Community Voice Assistant -->
+      <div class="card card-col-12">
+        <div class="card-header">
+          <h3>
+            <svg width="18" height="18" fill="none" stroke="#38bdf8" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+            Community Disaster Voice Assistant (Gemini Flash Voice Q&A)
+          </h3>
+          <span style="font-size: 0.75rem; color: var(--text-muted);">Grounded in Live Telemetry Snapshot</span>
+        </div>
+        <div class="voice-interactive-bar">
+          <input type="text" id="voice-query-input" class="voice-input" placeholder="Ask in plain language: e.g. 'Is it safe to stay in Wellampitiya right now?' or 'Where is high ground?'" onkeydown="if(event.key==='Enter') sendVoiceQuery()">
+          <button class="action-btn btn-primary" onclick="sendVoiceQuery()">Ask Assistant</button>
+        </div>
+        <div id="voice-response-box" style="display: none; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem; font-size: 0.9rem; line-height: 1.5;"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    let currentLang = 'en';
+    let alertStore = {
+      en: "Water levels are normal. Continue standard precautions and follow official Disaster Management Centre (DMC) updates.",
+      si: "ජල මට්ටම සාමාන්‍ය මට්ටමක පවතී. නිල ආපදා කළමනාකරණ මධ්‍යස්ථානයේ (DMC) උපදෙස් පිළිපදින්න.",
+      ta: "நீர் மட்டம் இயல்பான அளவில் உள்ளது. அதிகாரப்பூர்வ அனர்த்த முகாமைத்துவ மத்திய நிலைய (DMC) வழிமுறைகளைப் பின்பற்றவும்."
+    };
+
+    // Chart.js Setup with modern gradients
+    const ctx = document.getElementById('levelChart').getContext('2d');
+    const chartGradient = ctx.createLinearGradient(0, 0, 0, 200);
+    chartGradient.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+    chartGradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Canal Level (cm)',
+          data: [],
+          borderColor: '#38bdf8',
+          borderWidth: 2.5,
+          backgroundColor: chartGradient,
+          fill: true,
+          tension: 0.35,
+          pointRadius: 2,
+          pointHoverRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { min: 0, max: 100, grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
+          x: { display: false }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
+
+    // Leaflet Map & Evacuation Route Line
+    const map = L.map('map').setView([6.9545, 79.8835], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // Node Marker
+    L.marker([6.9535, 79.8821]).addTo(map)
+      .bindPopup("<b>SlopeFlow LK Node 01</b><br>Kelani Urban Drain");
+
+    // Shelter Marker
+    L.marker([6.9560, 79.8850]).addTo(map)
+      .bindPopup("<b>Wellampitiya Community Centre</b><br>Primary Elevation Shelter");
+
+    // Safe Walking Path Polyline (Google Maps Grounded Route)
+    const routeCoords = [
+      [6.9535, 79.8821],
+      [6.9542, 79.8830],
+      [6.9550, 79.8842],
+      [6.9560, 79.8850]
+    ];
+    L.polyline(routeCoords, { color: '#38bdf8', weight: 4, dashArray: '6, 8' }).addTo(map);
+
+    // SSE Real-time Feed
+    const evtSource = new EventSource("/api/stream");
+    evtSource.onmessage = function(event) {
+      const data = JSON.parse(event.data);
+      updateDashboard(data);
+    };
+
+    function updateDashboard(s) {
+      // Grand Hero Banner
+      const hero = document.getElementById('hero-banner');
+      hero.className = 'hero-banner ' + s.alert_level;
+      document.getElementById('hero-alert-level').innerText = s.alert_level + (s.ai_escalated ? ' (AI ESCALATED)' : '');
+      document.getElementById('hero-level').innerHTML = `${s.water_level_cm.toFixed(1)} <span style="font-size: 1.2rem; font-weight: 500;">cm</span>`;
+      document.getElementById('hero-tto').innerText = s.time_to_overflow_min ? `${s.time_to_overflow_min.toFixed(0)} min` : 'Safe';
+
+      // Telemetry deck
+      document.getElementById('metric-rate').innerText = `${s.rate_of_rise_cm_per_min} cm/min`;
+      document.getElementById('metric-source').innerText = s.active_source.toUpperCase();
+      document.getElementById('metric-actuator').innerText = `${s.beacon_state} / ${s.buzzer_pattern}`;
+      document.getElementById('metric-floor').innerText = s.rule_level;
+
+      // Status Badges
+      const modeBadge = document.getElementById('badge-mode');
+      modeBadge.innerText = s.is_simulated ? "SIMULATED TELEMETRY" : "LIVE EDGE NODE";
+      modeBadge.className = s.is_simulated ? "pill-badge pill-sim" : "pill-badge pill-live";
+
+      const faultBadge = document.getElementById('badge-fault');
+      if (s.sensor_fault) {
+        faultBadge.style.display = 'flex';
+        faultBadge.innerText = 'SENSOR FAULT (' + (s.fault_reason || '') + ')';
+      } else {
+        faultBadge.style.display = 'none';
+      }
+
+      // Live Chart Update
+      const timeStr = new Date(s.timestamp * 1000).toLocaleTimeString();
+      chart.data.labels.push(timeStr);
+      chart.data.datasets[0].data.push(s.water_level_cm);
+      if (chart.data.labels.length > 30) {
+        chart.data.labels.shift();
+        chart.data.datasets[0].data.shift();
+      }
+      chart.update();
+    }
+
+    // Language tabs
+    function switchLang(lang) {
+      currentLang = lang;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('alert-content-box').innerText = alertStore[lang];
+    }
+
+    // Ecosystem Feature Tabs
+    function switchEcoTab(tabId) {
+      document.querySelectorAll('.eco-tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.eco-panel').forEach(p => p.classList.remove('active'));
+      event.target.closest('.eco-tab-btn').classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+      if (tabId === 'tab-route') {
+        setTimeout(() => map.invalidateSize(), 150);
+      }
+    }
+
+    // Simulation Handlers
+    async function startSim(scenario, speed) {
+      await fetch(`/api/sim/start?scenario=${scenario}&speed=${speed}`, { method: 'POST' });
+    }
+    async function stopSim() {
+      await fetch('/api/sim/stop', { method: 'POST' });
+    }
+    async function calibrate() {
+      const res = await fetch('/api/calibrate', { method: 'POST' });
+      const data = await res.json();
+      alert(`Calibration complete: Baseline water floor set to ${data.baseline_distance_cm} cm`);
+    }
+
+    // Load initial Ecosystem features from API
+    async function loadEcosystemFeatures() {
+      try {
+        // Feature 2: Upstream Radar
+        const radarRes = await fetch('/api/features/upstream-radar');
+        const radar = await radarRes.json();
+        document.getElementById('radar-catchment').innerText = radar.catchment_name;
+        document.getElementById('radar-summary').innerText = radar.upstream_radar_summary;
+        document.getElementById('radar-risk').innerText = `Composite Risk: ${radar.composite_risk}`;
+        const stContainer = document.getElementById('radar-stations');
+        stContainer.innerHTML = radar.stations.map(st => `
+          <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.85rem;">
+            <div style="font-size: 0.72rem; color: var(--text-muted);">${st.station}</div>
+            <div style="font-size: 1.1rem; font-weight: 700; color: #38bdf8; font-family: 'JetBrains Mono', monospace; margin: 0.2rem 0;">${st.rainfall_24h_mm} mm</div>
+            <span class="pill-badge pill-sim" style="font-size: 0.65rem; padding: 0.15rem 0.4rem;">${st.status}</span>
+          </div>
+        `).join('');
+
+        // Feature 3: Action Plan
+        const planRes = await fetch('/api/features/action-plan');
+        const plan = await planRes.json();
+        const planGrid = document.getElementById('action-plan-grid');
+        const roleLabels = { households: 'Households & Families', merchants: 'Shop Owners & Merchants', drain_wardens: 'Drain Wardens & Municipal Crews' };
+        planGrid.innerHTML = Object.entries(plan.role_based_actions).map(([role, items]) => `
+          <div class="action-column">
+            <h4>${roleLabels[role] || role}</h4>
+            <ul class="action-list">
+              ${items.map(it => `<li><span style="color: #38bdf8;">•</span> ${it}</li>`).join('')}
+            </ul>
+          </div>
+        `).join('');
+
+        // Feature 5: SITREP
+        const sitrepRes = await fetch('/api/features/dmc-sitrep');
+        const sitrep = await sitrepRes.json();
+        document.getElementById('sitrep-id').innerText = sitrep.sitrep_id;
+        document.getElementById('sitrep-cond').innerText = `CONDITION: ${sitrep.operational_condition}`;
+        document.getElementById('sitrep-juris').innerText = sitrep.jurisdiction;
+        document.getElementById('sitrep-summary').innerText = sitrep.tactical_summary;
+        document.getElementById('sitrep-recs').innerHTML = sitrep.priority_recommendations.map(r => `<li>${r}</li>`).join('');
+
+      } catch (err) {
+        console.error("Error loading ecosystem features:", err);
+      }
+    }
+
+    async function sendVoiceQuery() {
+      const input = document.getElementById('voice-query-input');
+      const q = input.value.trim();
+      if (!q) return;
+      const box = document.getElementById('voice-response-box');
+      box.style.display = 'block';
+      box.innerHTML = '<span style="color: #38bdf8;">Analyzing canal telemetry with Gemini Voice Assistant...</span>';
+
+      const formData = new FormData();
+      formData.append('question', q);
+      const res = await fetch('/api/ask', { method: 'POST', body: formData });
+      const data = await res.json();
+      box.innerHTML = `<strong>Assistant:</strong> ${data.answer}`;
+    }
+
+    function speakCurrentAlert() {
+      // Use Web Speech API or Gemini audio playback
+      const text = document.getElementById('alert-content-box').innerText;
+      if ('speechSynthesis' in window) {
+        const utter = new SpeechSynthesisUtterance(text);
+        if (currentLang === 'si') utter.lang = 'si-LK';
+        else if (currentLang === 'ta') utter.lang = 'ta-LK';
+        else utter.lang = 'en-US';
+        window.speechSynthesis.speak(utter);
+      } else {
+        alert("Audio playback ready.");
+      }
+    }
+
+    loadEcosystemFeatures();
+  </script>
+</body>
+</html>

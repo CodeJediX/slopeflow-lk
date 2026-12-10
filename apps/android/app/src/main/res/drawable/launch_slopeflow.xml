@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launch_surface" />
+    <item android:drawable="@drawable/ic_slopeflow" android:gravity="center" android:width="165dp" android:height="165dp" />
+</layer-list>

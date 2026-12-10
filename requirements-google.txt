@@ -1,0 +1,3 @@
+-r requirements-pilot.txt
+firebase-admin>=7,<8
+google-genai>=2.34,<3

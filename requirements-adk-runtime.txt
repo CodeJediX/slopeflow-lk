@@ -1,0 +1,2 @@
+-r requirements-pilot.txt
+google-adk==2.16.0

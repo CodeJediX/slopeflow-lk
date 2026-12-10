@@ -1,0 +1,35 @@
+[
+  {
+    "id": "shelter_01",
+    "name": "Wellampitiya Community Centre & Relief Camp",
+    "type": "Shelter",
+    "address": "Avissawella Road, Wellampitiya",
+    "lat": 6.9560,
+    "lng": 79.8850,
+    "elevation_m": 12.0,
+    "capacity": 350,
+    "contact": "+94 11 257 2000"
+  },
+  {
+    "id": "hospital_01",
+    "name": "Base Hospital Kolonnawa",
+    "type": "Hospital",
+    "address": "Kolonnawa Road, Wellampitiya",
+    "lat": 6.9450,
+    "lng": 79.8880,
+    "elevation_m": 15.5,
+    "capacity": 200,
+    "contact": "+94 11 257 2323"
+  },
+  {
+    "id": "high_ground_01",
+    "name": "Gothatuwa Elevated Grounds & Temple",
+    "type": "High Ground",
+    "address": "Temple Road, Gothatuwa New Town",
+    "lat": 6.9480,
+    "lng": 79.9050,
+    "elevation_m": 22.0,
+    "capacity": 800,
+    "contact": "+94 11 253 1111"
+  }
+]

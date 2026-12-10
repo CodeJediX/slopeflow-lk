@@ -1,0 +1,8 @@
+[
+  {"device_id":"gph-mir-f01","name":"Miriswatta Canal","hazard_type":"FLOOD","district":"Gampaha","town":"Miriswatta","latitude":7.0792,"longitude":80.0213},
+  {"device_id":"gph-mir-f02","name":"Miriswatta Culvert","hazard_type":"FLOOD","district":"Gampaha","town":"Miriswatta","latitude":7.0891,"longitude":80.0142},
+  {"device_id":"gph-yak-f01","name":"Yakkala Stream","hazard_type":"FLOOD","district":"Gampaha","town":"Yakkala","latitude":7.0854,"longitude":80.0347},
+  {"device_id":"gph-yak-f02","name":"Yakkala Crossing","hazard_type":"FLOOD","district":"Gampaha","town":"Yakkala","latitude":7.0982,"longitude":80.0438},
+  {"device_id":"kdy-per-l01","name":"Peradeniya Slope","hazard_type":"LANDSLIDE","district":"Kandy","town":"Peradeniya","latitude":7.2543,"longitude":80.5962},
+  {"device_id":"kgl-ara-l01","name":"Samasara Slope","hazard_type":"LANDSLIDE","district":"Kegalle","town":"Aranayake","latitude":7.15534,"longitude":80.43057}
+]

@@ -1,0 +1,17 @@
+html, body, #terrain { width:100%; height:100%; margin:0; overflow:hidden; background:#1d3955; }
+body { font:14px "Aptos","Segoe UI",sans-serif; }
+.terrain-pin {
+  width:31px; height:31px; border:2px solid white; border-radius:50%; box-sizing:border-box;
+  padding:0; background:#8cdeaf; color:#162b3e; font:bold 13px "Segoe UI",sans-serif;
+  cursor:pointer; box-shadow:0 0 0 1px #23435b,0 2px 5px #10203590;
+}
+.terrain-pin.moderate { background:#ffc66f; }
+.terrain-pin.critical { background:#ff9a91; }
+.terrain-pin.dry { background:#b0c0d1; }
+.terrain-pin.offline { background:#43576e; color:#fff; border-style:dashed; }
+.terrain-pin.cluster { width:38px; height:38px; }
+.terrain-pin.selected,.terrain-pin:focus-visible { outline:3px solid #163c60; outline-offset:2px; }
+.terrain-pin:hover { filter:brightness(1.12); }
+.maplibregl-ctrl-top-right .maplibregl-ctrl { margin:13px 13px 0 0; }
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl { margin:0 0 8px 10px; }
+:focus-visible { outline-offset:2px; }

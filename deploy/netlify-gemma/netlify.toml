@@ -1,0 +1,12 @@
+[build]
+  command = "sh prepare-runtime.sh runtime"
+  publish = "public"
+  functions = "functions"
+
+[functions.gemma]
+  included_files = ["runtime/**"]
+
+[[redirects]]
+  from = "/v1/chat/completions"
+  to = "/.netlify/functions/gemma"
+  status = 200

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">SlopeFlow LK</string>
+    <string name="technology_credit">Built with Google AI tools</string>
+    <color name="launch_surface">#F1F7FC</color>
+</resources>
